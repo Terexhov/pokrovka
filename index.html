@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Билеты в театр</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        #loader {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); font-size: 16px;
+        }
+        iframe { width: 100%; height: 100vh; border: none; display: block; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">Загрузка билетов...</div>
+    <iframe id="ticket-widget" allow="payment" onload="document.getElementById('loader').style.display='none';"></iframe>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        tg.enableClosingConfirmation();
+        tg.BackButton.show();
+        tg.BackButton.onClick(() => tg.close());
+
+        // Ссылка на общую афишу (откроется, если запустить бота без конкретной ссылки)
+        const DEFAULT_WIDGET_URL = "https://example.com";
+
+        // Получаем параметр startapp, который передал Telegram
+        const startParam = tg.initDataUnsafe?.start_param;
+        let targetUrl = DEFAULT_WIDGET_URL;
+
+        if (startParam) {
+            try {
+                // Расшифровываем ссылку из формата Base64URL
+                let base64 = startParam.replace(/-/g, '+').replace(/_/g, '/');
+                while (base64.length % 4) { base64 += '='; }
+                targetUrl = atob(base64);
+            } catch (e) {
+                console.error("Ошибка чтения ссылки:", e);
+            }
+        }
+
+        document.getElementById('ticket-widget').src = targetUrl;
+    </script>
+</body>
+</html>
