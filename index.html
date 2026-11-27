@@ -4,53 +4,237 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Билеты в театр</title>
-    <script src="https://telegram.org"></script>
-    <style>
-        body, html {
-            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-            background-color: var(--tg-theme-bg-color, #ffffff);
-            color: var(--tg-theme-text-color, #000000);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        }
-        #loader {
-            position: absolute; top: 50%; left: 50%;
-            transform: translate(-50%, -50%); font-size: 16px;
-        }
-        iframe { width: 100%; height: 100vh; border: none; display: block; }
-    </style>
+    <link rel="stylesheet" href="/static/app.css">
 </head>
-<body>
+<body class="landing">
 
-    <div id="loader">Загрузка билетов...</div>
-    <iframe id="ticket-widget" allow="payment" onload="document.getElementById('loader').style.display='none';"></iframe>
+    <div id="loader" class="loader">Загрузка…</div>
+
+    <p id="error" class="error" hidden>Не удалось загрузить репертуар. Обновите страницу.</p>
+
+    <main id="app" class="app" hidden>
+        <section id="current-play" class="current-play" hidden></section>
+
+        <section class="repertoire" aria-labelledby="repertoire-title">
+            <h2 id="repertoire-title" class="section-title">Репертуар</h2>
+
+            <div id="filters" class="filters">
+                <div class="filter-group" data-filter="stage">
+                    <button type="button" class="filter-btn is-active" data-value="all">Все сцены</button>
+                    <button type="button" class="filter-btn" data-value="small">Малая сцена</button>
+                    <button type="button" class="filter-btn" data-value="large">Большая сцена</button>
+                </div>
+                <div class="filter-group" data-filter="audience">
+                    <button type="button" class="filter-btn is-active" data-value="all">Для всех</button>
+                    <button type="button" class="filter-btn" data-value="kids">Детям</button>
+                    <button type="button" class="filter-btn" data-value="adults">Взрослым</button>
+                </div>
+            </div>
+
+            <ul id="plays-list" class="plays-list"></ul>
+            <p id="empty" class="empty" hidden>По этим фильтрам ничего нет.</p>
+        </section>
+    </main>
+
+    <template id="current-tpl">
+        <img class="current-play__photo" alt="">
+        <div class="current-play__body">
+            <span class="current-play__label">Сейчас в театре</span>
+            <h1 class="current-play__title"></h1>
+            <p class="current-play__desc"></p>
+            <button type="button" class="btn btn--buy current-play__buy">Купить билет</button>
+        </div>
+    </template>
+
+    <template id="play-card-tpl">
+        <li class="play-card">
+            <img class="play-card__photo" alt="">
+            <div class="play-card__body">
+                <h3 class="play-card__title"></h3>
+                <p class="play-card__desc"></p>
+                <div class="play-card__tags">
+                    <span class="tag tag--stage"></span>
+                    <span class="tag tag--audience"></span>
+                </div>
+                <button type="button" class="btn btn--buy play-card__buy">Купить билет</button>
+            </div>
+        </li>
+    </template>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.ready();
-        tg.expand();
-        tg.enableClosingConfirmation();
-        tg.BackButton.show();
-        tg.BackButton.onClick(() => tg.close());
+        (function () {
+            const $ = (selector, root = document) => root.querySelector(selector);
 
-        // Ссылка на общую афишу (откроется, если запустить бота без конкретной ссылки)
-        const DEFAULT_WIDGET_URL = "https://example.com";
+            const STAGE_LABELS = { small: 'Малая сцена', large: 'Большая сцена' };
+            const AUDIENCE_LABELS = { kids: 'Детям', adults: 'Взрослым' };
 
-        // Получаем параметр startapp, который передал Telegram
-        const startParam = tg.initDataUnsafe?.start_param;
-        let targetUrl = DEFAULT_WIDGET_URL;
+            // В обычном браузере телеграм-скрипт не нужен: не грузим его,
+            // иначе недоступный telegram.org блокирует отрисовку страницы.
+            const isTelegram = Boolean(window.TelegramWebviewProxy) ||
+                /(^|[#&?])(tgWebAppData|tgWebAppStartParam)=/.test(location.hash + location.search);
 
-        if (startParam) {
-            try {
-                // Расшифровываем ссылку из формата Base64URL
-                let base64 = startParam.replace(/-/g, '+').replace(/_/g, '/');
-                while (base64.length % 4) { base64 += '='; }
-                targetUrl = atob(base64);
-            } catch (e) {
-                console.error("Ошибка чтения ссылки:", e);
+            // Скрипт подключается асинхронно и с таймаутом — страница не ждёт сеть.
+            function loadTelegramSdk(timeoutMs = 2500) {
+                if (window.Telegram?.WebApp) return Promise.resolve(window.Telegram.WebApp);
+
+                return new Promise((resolve) => {
+                    const script = document.createElement('script');
+                    script.src = 'https://telegram.org/js/telegram-web-app.js';
+                    script.async = true;
+
+                    let settled = false;
+                    const done = () => {
+                        if (settled) return;
+                        settled = true;
+                        resolve(window.Telegram?.WebApp ?? null);
+                    };
+
+                    script.addEventListener('load', done, { once: true });
+                    script.addEventListener('error', done, { once: true });
+                    setTimeout(done, timeoutMs);
+                    document.head.appendChild(script);
+                });
             }
-        }
 
-        document.getElementById('ticket-widget').src = targetUrl;
+            // Запасной путь: Telegram кладёт initData в хэш URL.
+            function initDataFromHash() {
+                const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+                return params.get('tgWebAppData') || '';
+            }
+
+            function parseUser(initData) {
+                if (!initData) return null;
+                try {
+                    return JSON.parse(new URLSearchParams(initData).get('user') || 'null');
+                } catch {
+                    return null;
+                }
+            }
+
+            function openWidget(tg, url) {
+                if (!url) return;
+                if (tg?.openLink) tg.openLink(url);
+                else window.open(url, '_blank', 'noopener');
+            }
+
+            function setPhoto(img, play) {
+                if (play.photoUrl) {
+                    img.src = play.photoUrl;
+                    img.alt = play.title;
+                } else {
+                    img.remove();
+                }
+            }
+
+            (async function () {
+                const tg = isTelegram ? await loadTelegramSdk() : null;
+                if (tg) {
+                    tg.ready();
+                    tg.expand();
+                }
+
+                const initData = tg?.initData || initDataFromHash();
+                const startParam = tg?.initDataUnsafe?.start_param ||
+                    new URLSearchParams(initData).get('start_param') || '';
+                const tgUser = tg?.initDataUnsafe?.user || parseUser(initData);
+
+                const state = { stage: 'all', audience: 'all' };
+                let plays = [];
+
+                // Метрики: один раз при загрузке, fire-and-forget.
+                fetch('/api/metrics/visit', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Telegram-Init-Data': initData,
+                    },
+                    body: JSON.stringify({
+                        telegram_id: tgUser?.id ?? null,
+                        username: tgUser?.username ?? null,
+                        first_name: tgUser?.first_name ?? null,
+                        language_code: tgUser?.language_code ?? null,
+                        start_param: startParam || null,
+                        timestamp: new Date().toISOString(),
+                        user_agent: navigator.userAgent,
+                    }),
+                }).catch(function () {});
+
+                function renderCurrent(play) {
+                    const section = $('#current-play');
+                    if (!play) {
+                        section.hidden = true;
+                        return;
+                    }
+
+                    const fragment = $('#current-tpl').content.cloneNode(true);
+                    setPhoto($('.current-play__photo', fragment), play);
+                    $('.current-play__title', fragment).textContent = play.title;
+                    $('.current-play__desc', fragment).textContent = play.description || '';
+                    $('.current-play__buy', fragment).addEventListener('click', () => openWidget(tg, play.widgetUrl));
+
+                    section.replaceChildren(fragment);
+                    section.hidden = false;
+                }
+
+                function createCard(play) {
+                    const fragment = $('#play-card-tpl').content.cloneNode(true);
+                    const card = $('.play-card', fragment);
+                    if (startParam === 'play' + play.id) card.classList.add('is-highlighted');
+
+                    setPhoto($('.play-card__photo', fragment), play);
+                    $('.play-card__title', fragment).textContent = play.title;
+                    $('.play-card__desc', fragment).textContent = play.description || '';
+                    $('.tag--stage', fragment).textContent = STAGE_LABELS[play.stage] || play.stage;
+                    $('.tag--audience', fragment).textContent = AUDIENCE_LABELS[play.audience] || play.audience;
+                    $('.play-card__buy', fragment).addEventListener('click', () => openWidget(tg, play.widgetUrl));
+
+                    return card;
+                }
+
+                function renderList() {
+                    const visible = plays.filter((play) =>
+                        (state.stage === 'all' || play.stage === state.stage) &&
+                        (state.audience === 'all' || play.audience === state.audience)
+                    );
+
+                    $('#plays-list').replaceChildren(...visible.map(createCard));
+                    $('#empty').hidden = visible.length > 0;
+                }
+
+                $('#filters').addEventListener('click', function (event) {
+                    const btn = event.target.closest('.filter-btn');
+                    if (!btn) return;
+
+                    const group = btn.closest('.filter-group');
+                    group.querySelectorAll('.filter-btn').forEach((el) => {
+                        el.classList.toggle('is-active', el === btn);
+                    });
+                    state[group.dataset.filter] = btn.dataset.value;
+                    renderList();
+                });
+
+                async function loadPlays() {
+                    const response = await fetch('/api/plays', {
+                        headers: { 'X-Telegram-Init-Data': initData },
+                    });
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+
+                    plays = await response.json();
+                    renderCurrent(plays.find((play) => play.isCurrent));
+                    renderList();
+                }
+
+                try {
+                    await loadPlays();
+                    $('#app').hidden = false;
+                } catch (error) {
+                    console.error(error);
+                    $('#error').hidden = false;
+                } finally {
+                    $('#loader').hidden = true;
+                }
+            })();
+        })();
     </script>
 </body>
 </html>

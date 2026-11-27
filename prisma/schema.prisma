@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// stage/audience храним строками: SQLite в Prisma не поддерживает enum,
+// допустимые значения ограничены на уровне API и типов (src/types.ts).
+model Play {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  photoUrl    String?  @map("photo_url")
+  widgetUrl   String   @map("widget_url")
+  stage       String
+  audience    String
+  isCurrent   Boolean  @default(false) @map("is_current")
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([stage, audience, published])
+  @@map("plays")
+}
+
+model Visit {
+  id           Int      @id @default(autoincrement())
+  telegramId   String?  @map("telegram_id")
+  username     String?
+  firstName    String?  @map("first_name")
+  languageCode String?  @map("language_code")
+  startParam   String?  @map("start_param")
+  userAgent    String?  @map("user_agent")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("visits")
+}

@@ -3,87 +3,349 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Генератор ссылок для театра</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            max-width: 500px; margin: 40px auto; padding: 20px;
-            background: #f5f5f7; color: #1d1d1f;
-        }
-        .card {
-            background: white; padding: 24px; border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-        }
-        h2 { margin-top: 0; font-size: 20px; }
-        label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 14px; }
-        input {
-            width: 100%; padding: 10px; margin-bottom: 16px;
-            border: 1px solid #d2d2d7; border-radius: 8px; box-sizing: border-box;
-            font-size: 15px;
-        }
-        button {
-            width: 100%; padding: 12px; background: #007aff; color: white;
-            border: none; border-radius: 8px; font-size: 16px; font-weight: 500;
-            cursor: pointer;
-        }
-        button:hover { background: #005bb5; }
-        .result-box {
-            margin-top: 20px; padding: 12px; background: #eef6ff;
-            border-radius: 8px; word-break: break-all; display: none;
-        }
-        .copy-btn { background: #34c759; margin-top: 10px; }
-        .copy-btn:hover { background: #28a745; }
-    </style>
+    <title>Админка — спектакли</title>
+    <link rel="stylesheet" href="/static/app.css">
 </head>
-<body>
+<body class="admin">
 
-<div class="card">
-    <h2>Генератор ссылки на билеты</h2>
-    
-    <label for="bot-link">Базовая ссылка на ваш Mini App (из BotFather):</label>
-    <input type="text" id="bot-link" value="https://t.me" placeholder="https://t.me">
+    <section id="login-view" class="card login-view" hidden>
+        <h1 class="card__title">Вход в админку</h1>
+        <form id="login-form" class="form">
+            <label class="field">
+                <span class="field__label">Пароль</span>
+                <input class="input" type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <button class="btn" type="submit">Войти</button>
+            <p id="login-error" class="error" hidden>Неверный пароль</p>
+        </form>
+    </section>
 
-    <label for="widget-url">Прямая ссылка на виджет спектакля:</label>
-    <input type="url" id="widget-url" placeholder="https://operator.ru">
+    <section id="admin-view" hidden>
+        <header class="admin-header">
+            <h1 class="admin-header__title">Спектакли</h1>
+            <nav class="admin-nav">
+                <a href="/admin" class="admin-nav__link is-active">Спектакли</a>
+                <a href="/admin/metrics" class="admin-nav__link">Метрики</a>
+                <button type="button" id="logout-btn" class="btn btn--small">Выйти</button>
+            </nav>
+        </header>
 
-    <button onclick="generateLink()">Сгенерировать ссылку для поста</button>
+        <div class="admin-layout">
+            <section class="card">
+                <h2 class="card__title" id="form-title">Новый спектакль</h2>
+                <form id="play-form" class="form" enctype="multipart/form-data">
+                    <input type="hidden" name="id">
 
-    <div class="result-box" id="result-box">
-        <div style="font-size: 12px; color: #555; margin-bottom: 4px;">Готовая ссылка для кнопки в Telegram:</div>
-        <strong id="final-link"></strong>
-        <button class="copy-btn" onclick="copyLink()">Скопировать ссылку</button>
-    </div>
-</div>
+                    <label class="field">
+                        <span class="field__label">Название</span>
+                        <input class="input" name="title" required>
+                    </label>
 
-<script>
-    function generateLink() {
-        const botLink = document.getElementById('bot-link').value.trim().replace(/\/$/, "");
-        const widgetUrl = document.getElementById('widget-url').value.trim();
+                    <label class="field">
+                        <span class="field__label">Описание</span>
+                        <textarea class="input" name="description" rows="4"></textarea>
+                    </label>
 
-        if (!botLink || !widgetUrl) {
-            alert("Заполните оба поля!");
-            return;
-        }
+                    <label class="field">
+                        <span class="field__label">Фото — ссылка</span>
+                        <input class="input" name="photoUrl" type="text" placeholder="https://…">
+                    </label>
 
-        // Кодируем ссылку в безопасный для Telegram формат Base64URL
-        const base64 = btoa(widgetUrl)
-            .replace(/\+/g, '-')
-            .replace(/\//g, '_')
-            .replace(/=+$/, '');
+                    <label class="field">
+                        <span class="field__label">Фото — файл (необязательно)</span>
+                        <input class="input" name="photo" type="file" accept="image/*">
+                    </label>
 
-        const finalUrl = `${botLink}?startapp=${base64}`;
-        
-        document.getElementById('final-link').innerText = finalUrl;
-        document.getElementById('result-box').style.display = 'block';
-    }
+                    <label class="field">
+                        <span class="field__label">Ссылка на билетный виджет</span>
+                        <input class="input" name="widgetUrl" type="url" required placeholder="https://…">
+                    </label>
 
-    function copyLink() {
-        const text = document.getElementById('final-link').innerText;
-        navigator.clipboard.writeText(text).then(() => {
-            alert("Ссылка скопирована! Вставьте её в кнопку поста в Telegram.");
-        });
-    }
-</script>
+                    <label class="field">
+                        <span class="field__label">Сцена</span>
+                        <select class="input" name="stage">
+                            <option value="small">Малая</option>
+                            <option value="large">Большая</option>
+                        </select>
+                    </label>
 
+                    <label class="field">
+                        <span class="field__label">Аудитория</span>
+                        <select class="input" name="audience">
+                            <option value="kids">Детям</option>
+                            <option value="adults">Взрослым</option>
+                        </select>
+                    </label>
+
+                    <label class="checkbox">
+                        <input type="checkbox" name="isCurrent"> Сейчас на главной (только один)
+                    </label>
+
+                    <label class="checkbox">
+                        <input type="checkbox" name="published" checked> Опубликован
+                    </label>
+
+                    <p id="form-error" class="error" hidden></p>
+
+                    <div class="form__actions">
+                        <button class="btn" type="submit">Сохранить</button>
+                        <button class="btn btn--ghost" type="button" id="cancel-btn" hidden>Отмена</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card">
+                <div class="card__head">
+                    <h2 class="card__title">Список</h2>
+                    <label class="field field--inline">
+                        <span class="field__label">Ссылка на бота (для startapp)</span>
+                        <input class="input" id="bot-link" type="text" placeholder="https://t.me/your_bot">
+                    </label>
+                </div>
+
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Название</th>
+                            <th>Сцена</th>
+                            <th>Аудитория</th>
+                            <th>Главная</th>
+                            <th>Опубл.</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="plays-tbody"></tbody>
+                </table>
+                <p id="list-empty" class="empty" hidden>Спектаклей пока нет.</p>
+            </section>
+        </div>
+    </section>
+
+    <template id="row-tpl">
+        <tr class="table__row">
+            <td class="table__cell"></td>
+            <td class="table__cell"></td>
+            <td class="table__cell"></td>
+            <td class="table__cell"></td>
+            <td class="table__cell"></td>
+            <td class="table__cell table__cell--actions">
+                <button type="button" class="btn btn--small" data-action="edit">Изменить</button>
+                <button type="button" class="btn btn--small" data-action="link">Ссылка</button>
+                <button type="button" class="btn btn--small btn--danger" data-action="delete">Удалить</button>
+            </td>
+        </tr>
+    </template>
+
+    <script>
+        (function () {
+            const $ = (selector, root = document) => root.querySelector(selector);
+            const STAGE_LABELS = { small: 'Малая', large: 'Большая' };
+            const AUDIENCE_LABELS = { kids: 'Детям', adults: 'Взрослым' };
+
+            const loginView = $('#login-view');
+            const adminView = $('#admin-view');
+            const form = $('#play-form');
+            const field = (name) => form.elements.namedItem(name);
+
+            let plays = [];
+
+            async function api(path, options = {}) {
+                const response = await fetch(path, { credentials: 'same-origin', ...options });
+                if (response.status === 401) {
+                    showLogin();
+                    throw new Error('unauthorized');
+                }
+                if (!response.ok) {
+                    let message = 'HTTP ' + response.status;
+                    try {
+                        const data = await response.json();
+                        if (data.error) message = data.error;
+                    } catch (e) {}
+                    throw new Error(message);
+                }
+                return response.status === 204 ? null : response.json();
+            }
+
+            function showLogin() {
+                loginView.hidden = false;
+                adminView.hidden = true;
+            }
+
+            function showAdmin() {
+                loginView.hidden = true;
+                adminView.hidden = false;
+            }
+
+            function showFormError(message) {
+                const el = $('#form-error');
+                el.textContent = message;
+                el.hidden = !message;
+            }
+
+            async function loadPlays() {
+                plays = await api('/api/admin/plays');
+                renderPlays();
+            }
+
+            function renderPlays() {
+                $('#plays-tbody').replaceChildren(...plays.map(rowFor));
+                $('#list-empty').hidden = plays.length > 0;
+            }
+
+            function rowFor(play) {
+                const fragment = $('#row-tpl').content.cloneNode(true);
+                const row = $('.table__row', fragment);
+                row.dataset.id = String(play.id);
+
+                const cells = row.querySelectorAll('.table__cell');
+                cells[0].textContent = play.title;
+                cells[1].textContent = STAGE_LABELS[play.stage] || play.stage;
+                cells[2].textContent = AUDIENCE_LABELS[play.audience] || play.audience;
+                cells[3].textContent = play.isCurrent ? 'да' : '—';
+                cells[4].textContent = play.published ? 'да' : '—';
+
+                return row;
+            }
+
+            function startEdit(play) {
+                field('id').value = String(play.id);
+                field('title').value = play.title;
+                field('description').value = play.description || '';
+                field('photoUrl').value = play.photoUrl || '';
+                field('photo').value = '';
+                field('widgetUrl').value = play.widgetUrl;
+                field('stage').value = play.stage;
+                field('audience').value = play.audience;
+                field('isCurrent').checked = play.isCurrent;
+                field('published').checked = play.published;
+
+                $('#form-title').textContent = 'Редактировать спектакль';
+                $('#cancel-btn').hidden = false;
+                showFormError('');
+                form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            function resetForm() {
+                form.reset();
+                field('id').value = '';
+                $('#form-title').textContent = 'Новый спектакль';
+                $('#cancel-btn').hidden = true;
+                showFormError('');
+            }
+
+            async function copyLink(play) {
+                const botLinkInput = $('#bot-link');
+                const base = botLinkInput.value.trim().replace(/\/$/, '');
+                if (!base) {
+                    alert('Сначала укажите ссылку на бота в поле «Ссылка на бота».');
+                    botLinkInput.focus();
+                    return;
+                }
+
+                const link = base + '?startapp=play' + play.id;
+                try {
+                    await navigator.clipboard.writeText(link);
+                    alert('Скопировано:\n' + link);
+                } catch (e) {
+                    prompt('Скопируйте ссылку:', link);
+                }
+            }
+
+            $('#login-form').addEventListener('submit', async function (event) {
+                event.preventDefault();
+                const password = event.target.password.value;
+
+                try {
+                    await api('/api/admin/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ password }),
+                    });
+                    event.target.reset();
+                    $('#login-error').hidden = true;
+                    await loadPlays();
+                    showAdmin();
+                } catch (e) {
+                    $('#login-error').hidden = false;
+                }
+            });
+
+            $('#logout-btn').addEventListener('click', async function () {
+                try {
+                    await api('/api/admin/logout', { method: 'POST' });
+                } catch (e) {}
+                plays = [];
+                showLogin();
+            });
+
+            $('#plays-tbody').addEventListener('click', async function (event) {
+                const btn = event.target.closest('button[data-action]');
+                if (!btn) return;
+
+                const row = btn.closest('.table__row');
+                const play = plays.find((item) => item.id === Number(row.dataset.id));
+                if (!play) return;
+
+                if (btn.dataset.action === 'edit') {
+                    startEdit(play);
+                }
+
+                if (btn.dataset.action === 'link') {
+                    copyLink(play);
+                }
+
+                if (btn.dataset.action === 'delete') {
+                    if (!confirm('Удалить «' + play.title + '»?')) return;
+                    try {
+                        await api('/api/admin/plays/' + play.id, { method: 'DELETE' });
+                        await loadPlays();
+                    } catch (e) {
+                        alert(e.message);
+                    }
+                }
+            });
+
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+
+                const id = field('id').value;
+                const data = new FormData(form);
+
+                // Пустой file input иначе уйдёт как нулевой файл.
+                if (!field('photo').files.length) data.delete('photo');
+                data.delete('id');
+                data.set('isCurrent', field('isCurrent').checked ? 'true' : 'false');
+                data.set('published', field('published').checked ? 'true' : 'false');
+
+                try {
+                    await api(id ? '/api/admin/plays/' + id : '/api/admin/plays', {
+                        method: id ? 'PUT' : 'POST',
+                        body: data,
+                    });
+                    resetForm();
+                    await loadPlays();
+                } catch (e) {
+                    showFormError(e.message);
+                }
+            });
+
+            $('#cancel-btn').addEventListener('click', resetForm);
+
+            const botLinkInput = $('#bot-link');
+            botLinkInput.value = localStorage.getItem('botLink') || '';
+            botLinkInput.addEventListener('input', function () {
+                localStorage.setItem('botLink', botLinkInput.value.trim());
+            });
+
+            (async function boot() {
+                try {
+                    await loadPlays();
+                    showAdmin();
+                } catch (e) {
+                    showLogin();
+                }
+            })();
+        })();
+    </script>
 </body>
 </html>

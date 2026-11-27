@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#3d1733"/>
+      <stop offset="1" stop-color="#8c4a64"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <path d="M0 640 Q200 520 400 640 T800 640" stroke="#e9b7c4" stroke-width="2" fill="none" opacity="0.35"/>
+  <path d="M0 700 Q200 580 400 700 T800 700" stroke="#e9b7c4" stroke-width="2" fill="none" opacity="0.25"/>
+  <path d="M0 760 Q200 640 400 760 T800 760" stroke="#e9b7c4" stroke-width="2" fill="none" opacity="0.15"/>
+  <circle cx="200" cy="280" r="70" fill="#e9b7c4" opacity="0.12"/>
+  <circle cx="400" cy="240" r="95" fill="#e9b7c4" opacity="0.16"/>
+  <circle cx="600" cy="280" r="70" fill="#e9b7c4" opacity="0.12"/>
+  <text x="400" y="700" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="86" fill="#fdf3f0">Три сестры</text>
+  <text x="400" y="780" text-anchor="middle" font-family="-apple-system, Helvetica, sans-serif" font-size="22" letter-spacing="6" fill="#e9b7c4">ТЕАТР НА ПОКРОВКЕ</text>
+  <rect x="330" y="830" width="140" height="2" fill="#e9b7c4" opacity="0.6"/>
+</svg>

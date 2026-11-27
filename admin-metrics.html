@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админка — метрики</title>
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="admin">
+
+    <header class="admin-header">
+        <h1 class="admin-header__title">Метрики</h1>
+        <nav class="admin-nav">
+            <a href="/admin" class="admin-nav__link">Спектакли</a>
+            <a href="/admin/metrics" class="admin-nav__link is-active">Метрики</a>
+        </nav>
+    </header>
+
+    <section id="metrics-view" hidden>
+        <div class="metrics-summary">
+            <div class="card">
+                <span class="metric-label">Всего визитов</span>
+                <strong id="total" class="metric-value">—</strong>
+            </div>
+            <div class="card">
+                <span class="metric-label">За 7 дней</span>
+                <strong id="last7" class="metric-value">—</strong>
+            </div>
+        </div>
+
+        <section class="card">
+            <h2 class="card__title">Топ start_param</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>start_param</th>
+                        <th>Визитов</th>
+                    </tr>
+                </thead>
+                <tbody id="top-tbody"></tbody>
+            </table>
+            <p id="top-empty" class="empty" hidden>Пока нет данных.</p>
+        </section>
+    </section>
+
+    <p id="error" class="error" hidden>Не удалось загрузить метрики.</p>
+
+    <script>
+        (async function () {
+            const $ = (selector) => document.querySelector(selector);
+
+            try {
+                const response = await fetch('/api/admin/metrics', { credentials: 'same-origin' });
+
+                if (response.status === 401) {
+                    window.location.href = '/admin';
+                    return;
+                }
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+
+                const data = await response.json();
+
+                $('#total').textContent = data.total;
+                $('#last7').textContent = data.last7Days;
+                $('#top-empty').hidden = data.topStartParams.length > 0;
+
+                $('#top-tbody').replaceChildren(...data.topStartParams.map(function (row) {
+                    const tr = document.createElement('tr');
+                    tr.className = 'table__row';
+
+                    const param = document.createElement('td');
+                    param.className = 'table__cell';
+                    param.textContent = row.startParam ?? '—';
+
+                    const count = document.createElement('td');
+                    count.className = 'table__cell';
+                    count.textContent = String(row.count);
+
+                    tr.append(param, count);
+                    return tr;
+                }));
+
+                $('#metrics-view').hidden = false;
+            } catch (e) {
+                $('#error').hidden = false;
+            }
+        })();
+    </script>
+</body>
+</html>
