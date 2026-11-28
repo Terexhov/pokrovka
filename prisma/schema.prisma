@@ -10,19 +10,25 @@ datasource db {
 // stage/audience храним строками: SQLite в Prisma не поддерживает enum,
 // допустимые значения ограничены на уровне API и типов (src/types.ts).
 model Play {
-  id          Int      @id @default(autoincrement())
+  id          Int       @id @default(autoincrement())
   title       String
   description String
-  photoUrl    String?  @map("photo_url")
-  widgetUrl   String   @map("widget_url")
+  photoUrl    String?   @map("photo_url")
+  widgetUrl   String    @map("widget_url")
   stage       String
   audience    String
-  isCurrent   Boolean  @default(false) @map("is_current")
-  published   Boolean  @default(true)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  // Возрастная маркировка для афиши: «0+», «6+», «16+» и т. п.
+  ageRating   String?   @map("age_rating")
+  // Дата и время показа. Необязательна для обратной совместимости:
+  // спектакли без даты не попадают в афишу по хронологии.
+  startsAt    DateTime? @map("starts_at")
+  isCurrent   Boolean   @default(false) @map("is_current")
+  published   Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
   @@index([stage, audience, published])
+  @@index([startsAt])
   @@map("plays")
 }
 
@@ -31,11 +37,37 @@ model Visit {
   telegramId   String?  @map("telegram_id")
   username     String?
   firstName    String?  @map("first_name")
+  lastName     String?  @map("last_name")
   languageCode String?  @map("language_code")
+  isPremium    Boolean  @default(false) @map("is_premium")
+  platform     String?
+  timezone     String?
+  ip           String?
+  device       String?
+  browser      String?
+  os           String?
   startParam   String?  @map("start_param")
   userAgent    String?  @map("user_agent")
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([createdAt])
+  @@index([telegramId])
+  @@index([isPremium])
   @@map("visits")
+}
+
+// Клики, просмотры карточек, смены фильтров и прочие действия в Mini App.
+model Event {
+  id         Int      @id @default(autoincrement())
+  telegramId String?  @map("telegram_id")
+  type       String
+  playId     Int?     @map("play_id")
+  meta       String?
+  startParam String?  @map("start_param")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([type, createdAt])
+  @@index([playId])
+  @@index([telegramId])
+  @@map("events")
 }

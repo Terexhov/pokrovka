@@ -4,6 +4,8 @@ import { Router } from 'express';
 import multer from 'multer';
 import { ADMIN_COOKIE, checkAdminPassword, requireAdmin } from '../lib/admin-auth';
 import { asyncHandler } from '../lib/async-handler';
+import { buildMetricsWorkbook } from '../lib/excel';
+import { buildMetrics } from '../lib/metrics';
 import { prisma } from '../lib/prisma';
 import type { Audience, Stage } from '../types';
 
@@ -32,6 +34,8 @@ interface PlayInput {
   widgetUrl: string;
   stage: Stage;
   audience: Audience;
+  ageRating: string | null;
+  startsAt: Date | null;
   isCurrent: boolean;
   published: boolean;
 }
@@ -45,12 +49,22 @@ function parsePlayInput(
   const stage = String(body.stage ?? '');
   const audience = String(body.audience ?? '');
   const photoUrl = String(body.photoUrl ?? '').trim() || null;
+  const ageRating = String(body.ageRating ?? '').trim().slice(0, 8) || null;
+  const startsAtRaw = String(body.startsAt ?? '').trim();
 
   const errors: string[] = [];
   if (!title) errors.push('title');
   if (!widgetUrl) errors.push('widgetUrl');
   if (!STAGES.includes(stage as Stage)) errors.push('stage');
   if (!AUDIENCES.includes(audience as Audience)) errors.push('audience');
+
+  let startsAt: Date | null = null;
+  if (startsAtRaw) {
+    const parsed = new Date(startsAtRaw);
+    if (Number.isNaN(parsed.getTime())) errors.push('startsAt');
+    else startsAt = parsed;
+  }
+
   if (errors.length) return { data: null, errors };
 
   return {
@@ -61,7 +75,9 @@ function parsePlayInput(
       widgetUrl,
       stage: stage as Stage,
       audience: audience as Audience,
+      ageRating,
       photoUrl: file ? `/uploads/${file.filename}` : photoUrl,
+      startsAt,
       isCurrent: body.isCurrent === 'true',
       published: body.published === 'true',
     },
@@ -97,8 +113,13 @@ router.use(requireAdmin);
 router.get(
   '/plays',
   asyncHandler(async (_req, res) => {
-    const plays = await prisma.play.findMany({
-      orderBy: [{ isCurrent: 'desc' }, { createdAt: 'desc' }],
+    const plays = await prisma.play.findMany();
+    // Хронология: ближайшие показы сверху, записи без даты — в конце.
+    plays.sort((a, b) => {
+      if (a.startsAt && b.startsAt) return a.startsAt.getTime() - b.startsAt.getTime();
+      if (a.startsAt) return -1;
+      if (b.startsAt) return 1;
+      return b.createdAt.getTime() - a.createdAt.getTime();
     });
     res.json(plays);
   }),
@@ -178,28 +199,37 @@ router.delete(
 router.get(
   '/metrics',
   asyncHandler(async (_req, res) => {
-    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    res.json(await buildMetrics());
+  }),
+);
 
-    const [total, last7Days, top] = await Promise.all([
-      prisma.visit.count(),
-      prisma.visit.count({ where: { createdAt: { gte: since } } }),
-      prisma.visit.groupBy({
-        by: ['startParam'],
-        where: { startParam: { not: null } },
-        _count: { startParam: true },
-        orderBy: { _count: { startParam: 'desc' } },
-        take: 10,
-      }),
+router.delete(
+  '/metrics',
+  asyncHandler(async (_req, res) => {
+    // Удаляем только собранную статистику; спектакли остаются на месте.
+    const [events, visits] = await prisma.$transaction([
+      prisma.event.deleteMany(),
+      prisma.visit.deleteMany(),
     ]);
 
-    res.json({
-      total,
-      last7Days,
-      topStartParams: top.map((row) => ({
-        startParam: row.startParam,
-        count: row._count.startParam,
-      })),
-    });
+    res.json({ deleted: { visits: visits.count, events: events.count } });
+  }),
+);
+
+router.get(
+  '/metrics/export',
+  asyncHandler(async (_req, res) => {
+    const data = await buildMetrics({ includeRaw: true });
+    const buffer = await buildMetricsWorkbook(data);
+    const stamp = new Date().toISOString().slice(0, 10);
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="metrics-${stamp}.xlsx"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.send(buffer);
   }),
 );
 

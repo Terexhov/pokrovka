@@ -1,90 +1,434 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Админка — метрики</title>
-    <link rel="stylesheet" href="/static/app.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админка — метрики</title>
+  <link rel="stylesheet" href="/static/app.css?v=2">
+  <style>
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+    .page-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .page-head h1 { margin: 0 0 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 1.6rem; }
+    .page-nav { font-size: 14px; color: #7b6a5c; }
+    .page-nav a { color: #9c2b2b; }
+    .muted { color: #7b6a5c; font-size: 13px; margin: 0 0 16px; }
+    .btn-link { display: inline-block; padding: 10px 16px; border-radius: 10px; background: #9c2b2b; color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; }
+    .btn-link:hover { background: #7d1f1f; }
+    .head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn-danger { padding: 10px 16px; border-radius: 10px; border: 1px solid #9c2b2b; background: #fffdf9; color: #9c2b2b; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-danger:hover { background: #f7e8e6; }
+    .btn-danger:disabled { opacity: .55; cursor: default; }
+    dialog.reset-dialog { max-width: 440px; width: calc(100% - 32px); padding: 22px 24px; border: 1px solid #e7dacb; border-radius: 14px; background: #fffdf9; color: #241c17; box-shadow: 0 18px 50px rgba(36, 28, 23, .22); }
+    dialog.reset-dialog::backdrop { background: rgba(36, 28, 23, .45); }
+    .reset-dialog h2 { margin: 0 0 10px; font-size: 1.2rem; }
+    .reset-dialog p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: #4a3d33; }
+    .reset-dialog .warning { padding: 10px 12px; border-radius: 8px; background: #f7e8e6; border: 1px solid #e3bdb7; color: #7d1f1f; font-weight: 600; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .dialog-actions button { padding: 9px 16px; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-cancel { border: 1px solid #e7dacb; background: #fff; color: #4a3d33; }
+    .btn-confirm { border: 1px solid #9c2b2b; background: #9c2b2b; color: #fff; }
+    .btn-confirm:hover { background: #7d1f1f; }
+    .btn-confirm:disabled { opacity: .6; cursor: default; }
+    .reset-status { margin: -8px 0 16px; font-size: 13px; color: #2f6b3a; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0 24px; }
+    .stat-card { background: #fffdf9; border: 1px solid #e7dacb; border-radius: 10px; padding: 14px; }
+    .stat-label { font-size: 13px; color: #7b6a5c; margin-bottom: 4px; }
+    .stat-val { font-size: 24px; font-weight: 700; color: #241c17; }
+    .stat-val small { font-size: 13px; color: #7b6a5c; font-weight: 500; }
+    h2 { margin: 28px 0 10px; font-family: Georgia, 'Times New Roman', serif; font-size: 1.2rem; }
+    h3 { margin: 0 0 8px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 8px; background: #fffdf9; border-radius: 8px; overflow: hidden; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #e7dacb; font-size: 14px; vertical-align: top; }
+    th { background: #f1e6d8; font-weight: 600; }
+    td strong { font-weight: 700; }
+    .empty-cell { color: #7b6a5c; text-align: center; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: #fffdf9; border: 1px solid #e7dacb; border-radius: 10px; padding: 12px 14px; }
+    .mini { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+    .mini li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dashed #eee3d5; }
+    .mini li:last-child { border-bottom: 0; }
+    .mini span { color: #6d5747; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #f1e6d8; color: #6d5747; font-size: 12px; }
+    .scroll { max-height: 420px; overflow: auto; border-radius: 8px; }
+  </style>
 </head>
-<body class="admin">
-
-    <header class="admin-header">
-        <h1 class="admin-header__title">Метрики</h1>
-        <nav class="admin-nav">
-            <a href="/admin" class="admin-nav__link">Спектакли</a>
-            <a href="/admin/metrics" class="admin-nav__link is-active">Метрики</a>
-        </nav>
+<body>
+  <div class="wrap">
+    <header class="page-head">
+      <div>
+        <h1>Метрики Mini App</h1>
+        <nav class="page-nav"><a href="/admin">Спектакли</a> · <strong>Метрики</strong></nav>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn-danger" id="reset-btn">Сбросить статистику</button>
+        <a class="btn-link" href="/api/admin/metrics/export" download>Выгрузить в Excel</a>
+      </div>
     </header>
+    <p class="muted" id="generated">Загрузка…</p>
+    <p class="reset-status" id="reset-status" hidden></p>
 
-    <section id="metrics-view" hidden>
-        <div class="metrics-summary">
-            <div class="card">
-                <span class="metric-label">Всего визитов</span>
-                <strong id="total" class="metric-value">—</strong>
-            </div>
-            <div class="card">
-                <span class="metric-label">За 7 дней</span>
-                <strong id="last7" class="metric-value">—</strong>
-            </div>
-        </div>
+    <dialog class="reset-dialog" id="reset-dialog">
+      <h2>Сбросить статистику?</h2>
+      <p class="warning">Все визиты и события будут удалены без возможности восстановления.</p>
+      <p>Спектакли и их настройки останутся на месте. Виджеты и ссылки продолжат работать — новые визиты снова начнут собираться сразу после сброса.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn-cancel" id="reset-cancel">Отмена</button>
+        <button type="button" class="btn-confirm" id="reset-confirm">Да, сбросить</button>
+      </div>
+    </dialog>
 
-        <section class="card">
-            <h2 class="card__title">Топ start_param</h2>
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>start_param</th>
-                        <th>Визитов</th>
-                    </tr>
-                </thead>
-                <tbody id="top-tbody"></tbody>
-            </table>
-            <p id="top-empty" class="empty" hidden>Пока нет данных.</p>
-        </section>
-    </section>
+    <div class="grid">
+      <div class="stat-card"><div class="stat-label">Всего визитов</div><div class="stat-val" id="m-total">—</div></div>
+      <div class="stat-card"><div class="stat-label">Сегодня</div><div class="stat-val" id="m-today">—</div></div>
+      <div class="stat-card"><div class="stat-label">Визитов за 7 дней</div><div class="stat-val" id="m-7d">—</div></div>
+      <div class="stat-card"><div class="stat-label">Визитов за 30 дней</div><div class="stat-val" id="m-30d">—</div></div>
+      <div class="stat-card"><div class="stat-label">Уникальных зрителей</div><div class="stat-val" id="m-uniq">—</div></div>
+      <div class="stat-card"><div class="stat-label">Уникальных за 7 дней</div><div class="stat-val" id="m-uniq7">—</div></div>
+      <div class="stat-card"><div class="stat-label">Уникальных за 30 дней</div><div class="stat-val" id="m-uniq30">—</div></div>
+      <div class="stat-card"><div class="stat-label">Новых за 7 дней</div><div class="stat-val" id="m-new7">—</div></div>
+      <div class="stat-card"><div class="stat-label">Вернувшихся за 30 дней</div><div class="stat-val" id="m-ret30">—</div></div>
+      <div class="stat-card"><div class="stat-label">Визитов на пользователя</div><div class="stat-val" id="m-avg">—</div></div>
+      <div class="stat-card"><div class="stat-label">Telegram Premium</div><div class="stat-val" id="m-prem">—</div></div>
+      <div class="stat-card"><div class="stat-label">Доля Premium</div><div class="stat-val" id="m-prem-share">—</div></div>
+      <div class="stat-card"><div class="stat-label">Просмотров карточек</div><div class="stat-val" id="m-views">—</div></div>
+      <div class="stat-card"><div class="stat-label">Кликов «Купить билет»</div><div class="stat-val" id="m-clicks">—</div></div>
+      <div class="stat-card"><div class="stat-label">Конверсия в клик</div><div class="stat-val" id="m-ctr">—</div></div>
+      <div class="stat-card"><div class="stat-label">Событий всего</div><div class="stat-val" id="m-events">—</div></div>
+      <div class="stat-card"><div class="stat-label">Разных ссылок (start_param)</div><div class="stat-val" id="m-sources">—</div></div>
+    </div>
 
-    <p id="error" class="error" hidden>Не удалось загрузить метрики.</p>
+    <h2>По спектаклям</h2>
+    <table>
+      <thead><tr><th>Спектакль</th><th>Дата показа</th><th>Просмотры</th><th>Клики</th><th>Переходы по ссылке</th><th>Конверсия</th></tr></thead>
+      <tbody id="t-plays"></tbody>
+    </table>
 
-    <script>
-        (async function () {
-            const $ = (selector) => document.querySelector(selector);
+    <h2>Визиты по дням (30 дней)</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Дата</th><th>Визиты</th><th>Уникальные</th></tr></thead>
+        <tbody id="t-daily"></tbody>
+      </table>
+    </div>
 
-            try {
-                const response = await fetch('/api/admin/metrics', { credentials: 'same-origin' });
+    <h2>Активность по часам (30 дней)</h2>
+    <table>
+      <thead><tr><th>Час</th><th>Визиты</th></tr></thead>
+      <tbody id="t-hourly"></tbody>
+    </table>
 
-                if (response.status === 401) {
-                    window.location.href = '/admin';
-                    return;
-                }
-                if (!response.ok) throw new Error('HTTP ' + response.status);
+    <h2>Источники перехода (start_param)</h2>
+    <table>
+      <thead><tr><th>Источник</th><th>start_param</th><th>Визиты</th><th>Уникальные</th></tr></thead>
+      <tbody id="t-sources"></tbody>
+    </table>
 
-                const data = await response.json();
+    <h2>События и фильтры</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>События по типам</h3>
+        <ul class="mini" id="l-events"></ul>
+      </div>
+      <div class="card">
+        <h3>Популярные фильтры</h3>
+        <ul class="mini" id="l-filters"></ul>
+      </div>
+    </div>
 
-                $('#total').textContent = data.total;
-                $('#last7').textContent = data.last7Days;
-                $('#top-empty').hidden = data.topStartParams.length > 0;
+    <h2>Аудитории</h2>
+    <div class="cards">
+      <div class="card"><h3>Устройства</h3><ul class="mini" id="l-devices"></ul></div>
+      <div class="card"><h3>Платформы Telegram</h3><ul class="mini" id="l-platforms"></ul></div>
+      <div class="card"><h3>Браузеры</h3><ul class="mini" id="l-browsers"></ul></div>
+      <div class="card"><h3>ОС</h3><ul class="mini" id="l-os"></ul></div>
+      <div class="card"><h3>Языки</h3><ul class="mini" id="l-languages"></ul></div>
+      <div class="card"><h3>Часовые пояса</h3><ul class="mini" id="l-timezones"></ul></div>
+    </div>
 
-                $('#top-tbody').replaceChildren(...data.topStartParams.map(function (row) {
-                    const tr = document.createElement('tr');
-                    tr.className = 'table__row';
+    <h2>Топ пользователей</h2>
+    <table>
+      <thead><tr><th>Пользователь</th><th>Username</th><th>Premium</th><th>Визитов</th><th>Первый визит</th><th>Последний визит</th></tr></thead>
+      <tbody id="t-users"></tbody>
+    </table>
 
-                    const param = document.createElement('td');
-                    param.className = 'table__cell';
-                    param.textContent = row.startParam ?? '—';
+    <h2>Последние визиты</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Время</th><th>Пользователь</th><th>Устройство</th><th>Платформа</th><th>start_param</th></tr></thead>
+        <tbody id="t-recent-visits"></tbody>
+      </table>
+    </div>
 
-                    const count = document.createElement('td');
-                    count.className = 'table__cell';
-                    count.textContent = String(row.count);
+    <h2>Последние события</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Время</th><th>Событие</th><th>Спектакль</th><th>Мета</th><th>start_param</th></tr></thead>
+        <tbody id="t-recent-events"></tbody>
+      </table>
+    </div>
+  </div>
 
-                    tr.append(param, count);
-                    return tr;
-                }));
+  <script>
+    (function () {
+      const EVENT_LABELS = {
+        buy_click: 'Клик «Купить билет»',
+        play_view: 'Просмотр карточки',
+        deeplink_open: 'Открытие по ссылке',
+        filter_change: 'Смена фильтра',
+      };
+      const DEVICE_LABELS = { ios: 'iOS', android: 'Android', desktop: 'Компьютер', other: 'Другое' };
 
-                $('#metrics-view').hidden = false;
-            } catch (e) {
-                $('#error').hidden = false;
-            }
-        })();
-    </script>
+      const pad = (value) => String(value).padStart(2, '0');
+
+      function formatDateTime(iso) {
+        if (!iso) return '—';
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return '—';
+        return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ` +
+          `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '—';
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return '—';
+        return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ` +
+          `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      }
+
+      function setText(id, value) {
+        document.getElementById(id).textContent = value ?? '—';
+      }
+
+      function cell(value, bold) {
+        const td = document.createElement('td');
+        if (bold) {
+          const strong = document.createElement('strong');
+          strong.textContent = value;
+          td.append(strong);
+        } else {
+          td.textContent = value ?? '—';
+        }
+        return td;
+      }
+
+      function fillTable(tbodyId, rows, emptyText) {
+        const tbody = document.getElementById(tbodyId);
+        if (!rows.length) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = tbody.closest('table').querySelectorAll('thead th').length || 1;
+          td.className = 'empty-cell';
+          td.textContent = emptyText;
+          tr.append(td);
+          tbody.replaceChildren(tr);
+          return;
+        }
+        tbody.replaceChildren(...rows);
+      }
+
+      function fillList(listId, rows, labelFn) {
+        const list = document.getElementById(listId);
+        if (!rows.length) {
+          const li = document.createElement('li');
+          const span = document.createElement('span');
+          span.textContent = 'Пока нет данных';
+          li.append(span);
+          list.replaceChildren(li);
+          return;
+        }
+        list.replaceChildren(...rows.map((row) => {
+          const li = document.createElement('li');
+          const span = document.createElement('span');
+          span.textContent = labelFn ? labelFn(row) : row.label;
+          span.title = span.textContent;
+          const b = document.createElement('b');
+          b.textContent = String(row.count);
+          li.append(span, b);
+          return li;
+        }));
+      }
+
+      function userLabel(row) {
+        if (row.username) return '@' + row.username;
+        const name = [row.firstName, row.lastName].filter(Boolean).join(' ');
+        return name || row.telegramId || 'Без имени';
+      }
+
+      async function loadMetrics() {
+        const response = await fetch('/api/admin/metrics');
+        if (response.status === 401) { location.href = '/admin'; return; }
+        if (!response.ok) return;
+
+        const data = await response.json();
+        const s = data.summary;
+
+        setText('generated', 'Данные на ' + formatDateTime(data.generatedAt));
+        setText('m-total', s.totalVisits);
+        setText('m-today', s.todayVisits);
+        setText('m-7d', s.visits7Days);
+        setText('m-30d', s.visits30Days);
+        setText('m-uniq', s.uniqueUsers);
+        setText('m-uniq7', s.uniqueUsers7Days);
+        setText('m-uniq30', s.uniqueUsers30Days);
+        setText('m-new7', s.newUsers7Days);
+        setText('m-ret30', s.returningUsers30Days);
+        setText('m-avg', s.avgVisitsPerUser);
+        setText('m-prem', s.premiumUsers);
+        setText('m-prem-share', s.premiumShare + '%');
+        setText('m-views', s.playViews);
+        setText('m-clicks', s.buyClicks);
+        setText('m-ctr', s.conversionRate + '%');
+        setText('m-events', s.totalEvents);
+        setText('m-sources', s.distinctSources);
+
+        const playRows = data.plays.map((play) => {
+          const tr = document.createElement('tr');
+          tr.append(
+            cell(play.title),
+            cell(formatDate(play.startsAt)),
+            cell(play.views, true),
+            cell(play.clicks, true),
+            cell(play.deeplinks),
+            cell(play.conversion + '%'),
+          );
+          if (!play.published) {
+            const pill = document.createElement('span');
+            pill.className = 'pill';
+            pill.textContent = 'скрыт';
+            tr.lastChild.append(' ', pill);
+          }
+          return tr;
+        });
+        fillTable('t-plays', playRows, 'Спектаклей пока нет.');
+
+        fillTable('t-daily', data.daily.slice().reverse().map((row) => {
+          const tr = document.createElement('tr');
+          tr.append(cell(row.date), cell(row.visits, true), cell(row.unique));
+          return tr;
+        }), 'Нет данных.');
+
+        fillTable('t-hourly', data.hourly.filter((row) => row.visits > 0).map((row) => {
+          const tr = document.createElement('tr');
+          tr.append(cell(pad(row.hour) + ':00'), cell(row.visits, true));
+          return tr;
+        }), 'Нет данных.');
+
+        fillTable('t-sources', data.sources.map((row) => {
+          const tr = document.createElement('tr');
+          tr.append(cell(row.label), cell(row.startParam), cell(row.visits, true), cell(row.unique));
+          return tr;
+        }), 'Пока нет переходов с метками.');
+
+        fillList('l-events', data.events, (row) => EVENT_LABELS[row.type] || row.type);
+        fillList('l-filters', data.filters, (row) => row.filter);
+        fillList('l-devices', data.breakdowns.devices, (row) => DEVICE_LABELS[row.label] || row.label);
+        fillList('l-platforms', data.breakdowns.platforms);
+        fillList('l-browsers', data.breakdowns.browsers);
+        fillList('l-os', data.breakdowns.os);
+        fillList('l-languages', data.breakdowns.languages);
+        fillList('l-timezones', data.breakdowns.timezones);
+
+        fillTable('t-users', data.topUsers.map((user) => {
+          const tr = document.createElement('tr');
+          tr.append(
+            cell(user.name),
+            cell(user.username ? '@' + user.username : '—'),
+            cell(user.isPremium ? 'да' : '—'),
+            cell(user.visits, true),
+            cell(formatDateTime(user.firstSeen)),
+            cell(formatDateTime(user.lastSeen)),
+          );
+          return tr;
+        }), 'Пока нет пользователей.');
+
+        fillTable('t-recent-visits', data.recentVisits.map((visit) => {
+          const tr = document.createElement('tr');
+          tr.append(
+            cell(formatDateTime(visit.createdAt)),
+            cell(userLabel(visit)),
+            cell((visit.os || '—') + ' · ' + (visit.browser || '—')),
+            cell(visit.platform || '—'),
+            cell(visit.startParam || '—'),
+          );
+          return tr;
+        }), 'Пока нет визитов.');
+
+        fillTable('t-recent-events', data.recentEvents.map((event) => {
+          const tr = document.createElement('tr');
+          tr.append(
+            cell(formatDateTime(event.createdAt)),
+            cell(EVENT_LABELS[event.type] || event.type),
+            cell(event.playTitle || '—'),
+            cell(event.meta || '—'),
+            cell(event.startParam || '—'),
+          );
+          return tr;
+        }), 'Пока нет событий.');
+      }
+
+      loadMetrics().catch(function (error) {
+        console.error(error);
+        setText('generated', 'Не удалось загрузить метрики. Обновите страницу.');
+      });
+
+      (function () {
+        const dialog = document.getElementById('reset-dialog');
+        const openBtn = document.getElementById('reset-btn');
+        const cancelBtn = document.getElementById('reset-cancel');
+        const confirmBtn = document.getElementById('reset-confirm');
+        const status = document.getElementById('reset-status');
+
+        function showStatus(text, isError) {
+          status.textContent = text;
+          status.style.color = isError ? '#9c2b2b' : '#2f6b3a';
+          status.hidden = false;
+        }
+
+        openBtn.addEventListener('click', function () {
+          status.hidden = true;
+          dialog.showModal();
+        });
+
+        cancelBtn.addEventListener('click', function () {
+          dialog.close();
+        });
+
+        dialog.addEventListener('cancel', function (event) {
+          // Esc не должен срабатывать посреди удаления.
+          if (confirmBtn.disabled) event.preventDefault();
+        });
+
+        confirmBtn.addEventListener('click', async function () {
+          confirmBtn.disabled = true;
+          cancelBtn.disabled = true;
+          confirmBtn.textContent = 'Сбрасываем…';
+
+          try {
+            const response = await fetch('/api/admin/metrics', { method: 'DELETE' });
+            if (response.status === 401) { location.href = '/admin'; return; }
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+
+            const result = await response.json();
+            dialog.close();
+            showStatus(
+              'Статистика сброшена: удалено визитов — ' + result.deleted.visits +
+                ', событий — ' + result.deleted.events + '.',
+              false,
+            );
+            await loadMetrics();
+          } catch (error) {
+            console.error(error);
+            dialog.close();
+            showStatus('Не удалось сбросить статистику. Попробуйте ещё раз.', true);
+          } finally {
+            confirmBtn.disabled = false;
+            cancelBtn.disabled = false;
+            confirmBtn.textContent = 'Да, сбросить';
+          }
+        });
+      })();
+    })();
+  </script>
 </body>
 </html>

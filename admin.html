@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Админка — спектакли</title>
-    <link rel="stylesheet" href="/static/app.css">
+    <link rel="stylesheet" href="/static/app.css?v=2">
 </head>
 <body class="admin">
 
@@ -47,6 +47,11 @@
                     </label>
 
                     <label class="field">
+                        <span class="field__label">Дата и время показа</span>
+                        <input class="input" name="startsAt" type="datetime-local">
+                    </label>
+
+                    <label class="field">
                         <span class="field__label">Фото — ссылка</span>
                         <input class="input" name="photoUrl" type="text" placeholder="https://…">
                     </label>
@@ -75,6 +80,11 @@
                             <option value="kids">Детям</option>
                             <option value="adults">Взрослым</option>
                         </select>
+                    </label>
+
+                    <label class="field">
+                        <span class="field__label">Возрастная маркировка</span>
+                        <input class="input" name="ageRating" type="text" maxlength="8" placeholder="16+">
                     </label>
 
                     <label class="checkbox">
@@ -107,8 +117,10 @@
                     <thead>
                         <tr>
                             <th>Название</th>
+                            <th>Дата показа</th>
                             <th>Сцена</th>
                             <th>Аудитория</th>
+                            <th>Возраст</th>
                             <th>Главная</th>
                             <th>Опубл.</th>
                             <th></th>
@@ -128,6 +140,8 @@
             <td class="table__cell"></td>
             <td class="table__cell"></td>
             <td class="table__cell"></td>
+            <td class="table__cell"></td>
+            <td class="table__cell"></td>
             <td class="table__cell table__cell--actions">
                 <button type="button" class="btn btn--small" data-action="edit">Изменить</button>
                 <button type="button" class="btn btn--small" data-action="link">Ссылка</button>
@@ -141,6 +155,24 @@
             const $ = (selector, root = document) => root.querySelector(selector);
             const STAGE_LABELS = { small: 'Малая', large: 'Большая' };
             const AUDIENCE_LABELS = { kids: 'Детям', adults: 'Взрослым' };
+            const pad = (value) => String(value).padStart(2, '0');
+
+            function formatDate(iso) {
+                if (!iso) return '';
+                const date = new Date(iso);
+                if (Number.isNaN(date.getTime())) return '';
+                return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}, ` +
+                    `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+            }
+
+            // ISO → значение для <input type="datetime-local"> (локальное время).
+            function toDateTimeLocal(iso) {
+                if (!iso) return '';
+                const date = new Date(iso);
+                if (Number.isNaN(date.getTime())) return '';
+                return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T` +
+                    `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+            }
 
             const loginView = $('#login-view');
             const adminView = $('#admin-view');
@@ -199,10 +231,12 @@
 
                 const cells = row.querySelectorAll('.table__cell');
                 cells[0].textContent = play.title;
-                cells[1].textContent = STAGE_LABELS[play.stage] || play.stage;
-                cells[2].textContent = AUDIENCE_LABELS[play.audience] || play.audience;
-                cells[3].textContent = play.isCurrent ? 'да' : '—';
-                cells[4].textContent = play.published ? 'да' : '—';
+                cells[1].textContent = formatDate(play.startsAt) || '—';
+                cells[2].textContent = STAGE_LABELS[play.stage] || play.stage;
+                cells[3].textContent = AUDIENCE_LABELS[play.audience] || play.audience;
+                cells[4].textContent = play.ageRating || '—';
+                cells[5].textContent = play.isCurrent ? 'да' : '—';
+                cells[6].textContent = play.published ? 'да' : '—';
 
                 return row;
             }
@@ -214,8 +248,10 @@
                 field('photoUrl').value = play.photoUrl || '';
                 field('photo').value = '';
                 field('widgetUrl').value = play.widgetUrl;
+                field('startsAt').value = toDateTimeLocal(play.startsAt);
                 field('stage').value = play.stage;
                 field('audience').value = play.audience;
+                field('ageRating').value = play.ageRating || '';
                 field('isCurrent').checked = play.isCurrent;
                 field('published').checked = play.published;
 
@@ -233,16 +269,31 @@
                 showFormError('');
             }
 
+            // t.me/Bot/tickets + ?startapp=play7; сохраняем привычный вид без схемы,
+            // если её не вводили.
+            function buildPlayLink(base, playId) {
+                const raw = base.replace(/\/$/, '');
+                const hasScheme = /^https?:\/\//i.test(raw);
+
+                try {
+                    const url = new URL(hasScheme ? raw : 'https://' + raw);
+                    url.searchParams.set('startapp', 'play' + playId);
+                    return hasScheme ? url.toString() : url.toString().replace(/^https:\/\//i, '');
+                } catch (e) {
+                    return raw + '?startapp=play' + playId;
+                }
+            }
+
             async function copyLink(play) {
                 const botLinkInput = $('#bot-link');
-                const base = botLinkInput.value.trim().replace(/\/$/, '');
+                const base = botLinkInput.value.trim();
                 if (!base) {
                     alert('Сначала укажите ссылку на бота в поле «Ссылка на бота».');
                     botLinkInput.focus();
                     return;
                 }
 
-                const link = base + '?startapp=play' + play.id;
+                const link = buildPlayLink(base, play.id);
                 try {
                     await navigator.clipboard.writeText(link);
                     alert('Скопировано:\n' + link);
@@ -314,6 +365,7 @@
                 // Пустой file input иначе уйдёт как нулевой файл.
                 if (!field('photo').files.length) data.delete('photo');
                 data.delete('id');
+                data.set('startsAt', field('startsAt').value ? new Date(field('startsAt').value).toISOString() : '');
                 data.set('isCurrent', field('isCurrent').checked ? 'true' : 'false');
                 data.set('published', field('published').checked ? 'true' : 'false');
 

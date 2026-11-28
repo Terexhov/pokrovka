@@ -2,71 +2,122 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Билеты в театр</title>
-    <link rel="stylesheet" href="/static/app.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#040101">
+    <title>Афиша — Покровка .Театр</title>
+    <link rel="stylesheet" href="/static/afisha.css">
 </head>
-<body class="landing">
+<body class="afisha">
 
     <div id="loader" class="loader">Загрузка…</div>
 
     <p id="error" class="error" hidden>Не удалось загрузить репертуар. Обновите страницу.</p>
 
-    <main id="app" class="app" hidden>
-        <section id="current-play" class="current-play" hidden></section>
-
-        <section class="repertoire" aria-labelledby="repertoire-title">
-            <h2 id="repertoire-title" class="section-title">Репертуар</h2>
-
-            <div id="filters" class="filters">
-                <div class="filter-group" data-filter="stage">
-                    <button type="button" class="filter-btn is-active" data-value="all">Все сцены</button>
-                    <button type="button" class="filter-btn" data-value="small">Малая сцена</button>
-                    <button type="button" class="filter-btn" data-value="large">Большая сцена</button>
+    <div id="app" class="app" hidden>
+        <div id="list-view">
+            <header class="header">
+                <div class="topbar">
+                    <a class="topbar__logo" href="/" aria-label="Покровка .Театр">
+                        <img src="/static/img/logo.svg" width="194" height="42" alt="Покровка .Театр">
+                    </a>
                 </div>
-                <div class="filter-group" data-filter="audience">
-                    <button type="button" class="filter-btn is-active" data-value="all">Для всех</button>
-                    <button type="button" class="filter-btn" data-value="kids">Детям</button>
-                    <button type="button" class="filter-btn" data-value="adults">Взрослым</button>
+
+                <h1 class="page__title">Афиша</h1>
+                <p class="page__subtitle">Репертуар / <span id="subtitle-month"></span></p>
+
+                <div id="stage-filters" class="chips" role="group" aria-label="Сцена">
+                    <button type="button" class="chip is-active" data-stage="all">Все</button>
+                    <button type="button" class="chip" data-stage="large">Основная сцена</button>
+                    <button type="button" class="chip" data-stage="small">Малая сцена</button>
                 </div>
-            </div>
+            </header>
 
-            <ul id="plays-list" class="plays-list"></ul>
-            <p id="empty" class="empty" hidden>По этим фильтрам ничего нет.</p>
-        </section>
-    </main>
+            <main class="page">
+                <div class="promo">
+                    <video class="promo__video" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true" tabindex="-1">
+                        <source src="/static/video/anim-2.mp4" type="video/mp4">
+                    </video>
+                </div>
 
-    <template id="current-tpl">
-        <img class="current-play__photo" alt="">
-        <div class="current-play__body">
-            <span class="current-play__label">Сейчас в театре</span>
-            <h1 class="current-play__title"></h1>
-            <p class="current-play__desc"></p>
-            <button type="button" class="btn btn--buy current-play__buy">Купить билет</button>
+                <ul id="feed" class="feed"></ul>
+                <p id="empty" class="empty" hidden></p>
+
+                <footer class="footer">
+                    <div class="footer__media">
+                        <video autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true" tabindex="-1">
+                            <source src="/static/video/anim-1.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <div class="footer__body">
+                        <h2 class="footer__title">О театре</h2>
+                        <p class="footer__text">Театр открылся в сентябре 1991 года. Его основатель и первый художественный руководитель — Народный артист РФ, лауреат Государственных премий РФ Сергей Николаевич Арцибашев (1951–2015).</p>
+                    </div>
+                </footer>
+            </main>
         </div>
-    </template>
 
-    <template id="play-card-tpl">
-        <li class="play-card">
-            <img class="play-card__photo" alt="">
-            <div class="play-card__body">
-                <h3 class="play-card__title"></h3>
-                <p class="play-card__desc"></p>
-                <div class="play-card__tags">
-                    <span class="tag tag--stage"></span>
-                    <span class="tag tag--audience"></span>
+        <section id="detail-view" class="detail" hidden aria-label="Спектакль">
+            <header class="detail-bar">
+                <button type="button" class="detail-bar__logo" id="detail-back" aria-label="Назад к афише">
+                    <img src="/static/img/logo.svg" width="194" height="42" alt="Покровка .Театр">
+                </button>
+                <span class="detail-bar__dots" aria-hidden="true">•••</span>
+            </header>
+
+            <article class="detail-hero">
+                <img class="detail-hero__img" id="detail-img" alt="">
+                <span class="detail-hero__shade" aria-hidden="true"></span>
+                <h1 class="detail-hero__title">Спектакль</h1>
+                <div class="detail-hero__overlay">
+                    <span class="detail-hero__stage" id="detail-stage"></span>
+                    <span class="detail-hero__name" id="detail-name"></span>
+                    <span class="detail-hero__meta" id="detail-meta"></span>
                 </div>
-                <button type="button" class="btn btn--buy play-card__buy">Купить билет</button>
+            </article>
+
+            <div class="detail-body">
+                <h2 class="detail-about">О спектакле</h2>
+                <p class="detail-desc" id="detail-desc"></p>
+                <hr class="detail-rule">
+                <button type="button" class="buy" id="detail-buy">
+                    <span class="buy__date" id="detail-date"></span>
+                    <span class="buy__time" id="detail-time"></span>
+                </button>
             </div>
+        </section>
+    </div>
+
+    <template id="card-tpl">
+        <li class="feed__item">
+            <button type="button" class="play-card">
+                <img class="play-card__img" alt="">
+                <span class="play-card__shade" aria-hidden="true"></span>
+                <span class="play-card__body">
+                    <span class="play-card__heading">
+                        <span class="play-card__stage"></span>
+                        <span class="play-card__title"></span>
+                    </span>
+                    <span class="play-card__meta"></span>
+                    <span class="play-card__date"></span>
+                </span>
+            </button>
         </li>
     </template>
 
     <script>
         (function () {
             const $ = (selector, root = document) => root.querySelector(selector);
+            const pad = (value) => String(value).padStart(2, '0');
 
-            const STAGE_LABELS = { small: 'Малая сцена', large: 'Большая сцена' };
-            const AUDIENCE_LABELS = { kids: 'Детям', adults: 'Взрослым' };
+            const STAGE_LABELS = { small: 'МАЛАЯ СЦЕНА', large: 'ОСНОВНАЯ СЦЕНА' };
+            const MONTHS_NOMINATIVE = [
+                'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+                'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+            ];
+            const MONTHS_GENITIVE = [
+                'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+                'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+            ];
 
             // В обычном браузере телеграм-скрипт не нужен: не грузим его,
             // иначе недоступный telegram.org блокирует отрисовку страницы.
@@ -102,28 +153,38 @@
                 return params.get('tgWebAppData') || '';
             }
 
-            function parseUser(initData) {
-                if (!initData) return null;
-                try {
-                    return JSON.parse(new URLSearchParams(initData).get('user') || 'null');
-                } catch {
-                    return null;
-                }
+            // startapp приходит в start_param (initData) или в хэше/query —
+            // хэш и query нужны для отладки ссылок в обычном браузере.
+            function startParamFromUrl() {
+                const search = new URLSearchParams(location.search);
+                const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+                return search.get('startapp') || hash.get('tgWebAppStartParam') || '';
             }
 
-            function openWidget(tg, url) {
+            function playIdFromStartParam(startParam) {
+                const match = /^play(\d+)$/.exec(startParam || '');
+                if (!match) return null;
+                const id = Number(match[1]);
+                return Number.isInteger(id) && id > 0 ? id : null;
+            }
+
+            function openLink(tg, url) {
                 if (!url) return;
                 if (tg?.openLink) tg.openLink(url);
                 else window.open(url, '_blank', 'noopener');
             }
 
-            function setPhoto(img, play) {
-                if (play.photoUrl) {
-                    img.src = play.photoUrl;
-                    img.alt = play.title;
-                } else {
-                    img.remove();
+            // «29 ноября» и «19:00»; для другого года добавляем год.
+            function splitDate(iso) {
+                if (!iso) return { date: '', time: '' };
+                const value = new Date(iso);
+                if (Number.isNaN(value.getTime())) return { date: '', time: '' };
+
+                let date = value.getDate() + ' ' + MONTHS_GENITIVE[value.getMonth()];
+                if (value.getFullYear() !== new Date().getFullYear()) {
+                    date += ' ' + value.getFullYear();
                 }
+                return { date: date, time: pad(value.getHours()) + ':' + pad(value.getMinutes()) };
             }
 
             (async function () {
@@ -131,15 +192,58 @@
                 if (tg) {
                     tg.ready();
                     tg.expand();
+                    try {
+                        tg.setHeaderColor('#040101');
+                        tg.setBackgroundColor('#040101');
+                    } catch (e) {}
                 }
 
                 const initData = tg?.initData || initDataFromHash();
-                const startParam = tg?.initDataUnsafe?.start_param ||
-                    new URLSearchParams(initData).get('start_param') || '';
-                const tgUser = tg?.initDataUnsafe?.user || parseUser(initData);
+                const startParam = tg?.initDataUnsafe?.start_param || startParamFromUrl() || '';
+                const requestedId = playIdFromStartParam(startParam);
 
-                const state = { stage: 'all', audience: 'all' };
+                const state = { stage: 'all' };
                 let plays = [];
+
+                // События: fire-and-forget, без ожидания ответа.
+                function track(type, playId, meta) {
+                    fetch('/api/metrics/event', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Telegram-Init-Data': initData,
+                        },
+                        body: JSON.stringify({
+                            type: type,
+                            play_id: playId || null,
+                            meta: meta || null,
+                            start_param: startParam || null,
+                        }),
+                        keepalive: true,
+                    }).catch(function () {});
+                }
+
+                // Видео на iOS/Android в WebView: muted+playsinline разрешают
+                // автозапуск, но браузер может держать видео за фолдом на паузе —
+                // запускаем его, как только оно появляется в зоне видимости.
+                const videos = Array.from(document.querySelectorAll('video'));
+                const playVideo = (video) => {
+                    const attempt = video.play();
+                    if (attempt && attempt.catch) attempt.catch(function () {});
+                };
+
+                videos.forEach(playVideo);
+                if ('IntersectionObserver' in window) {
+                    const observer = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                            if (entry.isIntersecting) playVideo(entry.target);
+                        });
+                    }, { rootMargin: '200px' });
+                    videos.forEach((video) => observer.observe(video));
+                }
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden) videos.forEach(playVideo);
+                });
 
                 // Метрики: один раз при загрузке, fire-and-forget.
                 fetch('/api/metrics/visit', {
@@ -149,79 +253,229 @@
                         'X-Telegram-Init-Data': initData,
                     },
                     body: JSON.stringify({
-                        telegram_id: tgUser?.id ?? null,
-                        username: tgUser?.username ?? null,
-                        first_name: tgUser?.first_name ?? null,
-                        language_code: tgUser?.language_code ?? null,
+                        telegram_id: tg?.initDataUnsafe?.user?.id ?? null,
+                        username: tg?.initDataUnsafe?.user?.username ?? null,
+                        first_name: tg?.initDataUnsafe?.user?.first_name ?? null,
+                        last_name: tg?.initDataUnsafe?.user?.last_name ?? null,
+                        language_code: tg?.initDataUnsafe?.user?.language_code ?? null,
                         start_param: startParam || null,
+                        platform: tg?.platform || null,
+                        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
                         timestamp: new Date().toISOString(),
                         user_agent: navigator.userAgent,
                     }),
                 }).catch(function () {});
 
-                function renderCurrent(play) {
-                    const section = $('#current-play');
-                    if (!play) {
-                        section.hidden = true;
+                // «Декабрь — Январь» / «Декабрь 2026 — Январь 2027» — по датам в афише.
+                function renderMonths() {
+                    const months = [];
+                    for (const play of plays) {
+                        if (!play.startsAt) continue;
+                        const date = new Date(play.startsAt);
+                        if (Number.isNaN(date.getTime())) continue;
+                        const key = date.getFullYear() * 12 + date.getMonth();
+                        if (!months.some((item) => item.key === key)) {
+                            months.push({ key, month: date.getMonth(), year: date.getFullYear() });
+                        }
+                    }
+                    months.sort((a, b) => a.key - b.key);
+
+                    const el = $('#subtitle-month');
+                    const currentYear = new Date().getFullYear();
+                    if (!months.length) {
+                        el.textContent = MONTHS_NOMINATIVE[new Date().getMonth()];
+                        return;
+                    }
+                    if (months.length === 1) {
+                        const only = months[0];
+                        el.textContent = MONTHS_NOMINATIVE[only.month] +
+                            (only.year === currentYear ? '' : ' ' + only.year);
                         return;
                     }
 
-                    const fragment = $('#current-tpl').content.cloneNode(true);
-                    setPhoto($('.current-play__photo', fragment), play);
-                    $('.current-play__title', fragment).textContent = play.title;
-                    $('.current-play__desc', fragment).textContent = play.description || '';
-                    $('.current-play__buy', fragment).addEventListener('click', () => openWidget(tg, play.widgetUrl));
-
-                    section.replaceChildren(fragment);
-                    section.hidden = false;
+                    const first = months[0];
+                    const last = months[months.length - 1];
+                    const firstLabel = MONTHS_NOMINATIVE[first.month] +
+                        (first.year === last.year && first.year === currentYear ? '' : ' ' + first.year);
+                    el.textContent = firstLabel + ' — ' + MONTHS_NOMINATIVE[last.month] + ' ' + last.year;
                 }
 
-                function createCard(play) {
-                    const fragment = $('#play-card-tpl').content.cloneNode(true);
-                    const card = $('.play-card', fragment);
-                    if (startParam === 'play' + play.id) card.classList.add('is-highlighted');
+                // Первым в списке — спектакль, который рекламируем: из startapp
+                // либо помеченный «Сейчас на главной», иначе ближайший по дате.
+                function orderedPlays() {
+                    const requested = requestedId === null
+                        ? null
+                        : plays.find((play) => play.id === requestedId) || null;
+                    const current = plays.find((play) => play.isCurrent && play !== requested) || null;
+                    const featured = requested || current;
 
-                    setPhoto($('.play-card__photo', fragment), play);
-                    $('.play-card__title', fragment).textContent = play.title;
-                    $('.play-card__desc', fragment).textContent = play.description || '';
-                    $('.tag--stage', fragment).textContent = STAGE_LABELS[play.stage] || play.stage;
-                    $('.tag--audience', fragment).textContent = AUDIENCE_LABELS[play.audience] || play.audience;
-                    $('.play-card__buy', fragment).addEventListener('click', () => openWidget(tg, play.widgetUrl));
+                    return featured
+                        ? [featured, ...plays.filter((play) => play !== featured)]
+                        : plays.slice();
+                }
 
-                    return card;
+                function setMedia(container, play) {
+                    const img = $('.play-card__img', container);
+                    if (!play.photoUrl) {
+                        img.remove();
+                        return;
+                    }
+                    img.src = play.photoUrl;
+                    img.alt = play.title;
+                }
+
+                function createCard(play, index) {
+                    const fragment = $('#card-tpl').content.cloneNode(true);
+                    const button = $('.play-card', fragment);
+
+                    setMedia(fragment, play);
+
+                    $('.play-card__stage', fragment).textContent =
+                        pad(index + 1) + ' / ' + (STAGE_LABELS[play.stage] || play.stage);
+                    $('.play-card__title', fragment).textContent =
+                        play.title.replace(/\s+/g, ' ').trim();
+                    $('.play-card__meta', fragment).textContent =
+                        'СПЕКТАКЛЬ' + (play.ageRating ? ' / ' + play.ageRating : '');
+                    $('.play-card__date', fragment).textContent = splitDate(play.startsAt).date;
+
+                    button.dataset.playId = String(play.id);
+                    button.setAttribute('aria-label', 'Открыть спектакль: ' + play.title);
+                    button.addEventListener('click', function () {
+                        openDetail(play, index);
+                    });
+
+                    return fragment;
                 }
 
                 function renderList() {
-                    const visible = plays.filter((play) =>
-                        (state.stage === 'all' || play.stage === state.stage) &&
-                        (state.audience === 'all' || play.audience === state.audience)
+                    const ordered = orderedPlays();
+                    const visible = ordered.filter((play) =>
+                        state.stage === 'all' || play.stage === state.stage
                     );
 
-                    $('#plays-list').replaceChildren(...visible.map(createCard));
+                    $('#feed').replaceChildren(
+                        ...visible.map((play, index) => createCard(play, index))
+                    );
+
+                    $('#empty').textContent = state.stage === 'all'
+                        ? 'Спектаклей пока нет.'
+                        : 'На этой сцене пока нет спектаклей.';
                     $('#empty').hidden = visible.length > 0;
+
+                    // Спектакль из startapp подсвечиваем и показываем на экране.
+                    if (requestedId !== null) {
+                        const card = $('#feed [data-play-id="' + requestedId + '"]');
+                        if (card) {
+                            card.classList.add('is-deeplink');
+                            requestAnimationFrame(function () {
+                                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            });
+                        }
+                    }
                 }
 
-                $('#filters').addEventListener('click', function (event) {
-                    const btn = event.target.closest('.filter-btn');
+                /* ---- Экран спектакля ---- */
+
+                const listView = $('#list-view');
+                const detailView = $('#detail-view');
+                const buyButton = $('#detail-buy');
+                let activePlay = null;
+                let detailOpen = false;
+                let listScrollY = 0;
+
+                function setDetailPhoto(play) {
+                    const img = $('#detail-img');
+                    if (play.photoUrl) {
+                        img.src = play.photoUrl;
+                        img.alt = play.title;
+                        img.hidden = false;
+                    } else {
+                        img.removeAttribute('src');
+                        img.hidden = true;
+                    }
+                }
+
+                function openDetail(play, index) {
+                    activePlay = play;
+                    listScrollY = window.scrollY;
+
+                    setDetailPhoto(play);
+                    $('#detail-stage').textContent =
+                        pad(index + 1) + ' / ' + (STAGE_LABELS[play.stage] || play.stage);
+                    $('#detail-name').textContent = play.title.replace(/\s+/g, ' ').trim();
+                    $('#detail-meta').textContent =
+                        'СПЕКТАКЛЬ' + (play.ageRating ? ' / ' + play.ageRating : '');
+                    $('#detail-desc').textContent = play.description || '';
+
+                    const when = splitDate(play.startsAt);
+                    $('#detail-date').textContent = when.date || 'Билеты';
+                    $('#detail-time').textContent = when.time;
+                    buyButton.setAttribute(
+                        'aria-label',
+                        'Купить билет: ' + play.title +
+                        (when.date ? ', ' + when.date : '') +
+                        (when.time ? ', ' + when.time : '')
+                    );
+
+                    detailOpen = true;
+                    listView.hidden = true;
+                    detailView.hidden = false;
+                    window.scrollTo(0, 0);
+                    if (tg?.BackButton) tg.BackButton.show();
+
+                    track('play_view', play.id, 'detail');
+                }
+
+                function closeDetail() {
+                    if (!detailOpen) return;
+                    detailOpen = false;
+                    detailView.hidden = true;
+                    listView.hidden = false;
+                    window.scrollTo(0, listScrollY);
+                    if (tg?.BackButton) tg.BackButton.hide();
+                }
+
+                $('#detail-back').addEventListener('click', closeDetail);
+
+                buyButton.addEventListener('click', function () {
+                    if (!activePlay) return;
+                    track('buy_click', activePlay.id, 'detail');
+                    openLink(tg, activePlay.widgetUrl);
+                });
+
+                if (tg?.BackButton) tg.BackButton.onClick(closeDetail);
+
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape') closeDetail();
+                });
+
+                $('#stage-filters').addEventListener('click', function (event) {
+                    const btn = event.target.closest('.chip');
                     if (!btn) return;
 
-                    const group = btn.closest('.filter-group');
-                    group.querySelectorAll('.filter-btn').forEach((el) => {
+                    this.querySelectorAll('.chip').forEach((el) => {
                         el.classList.toggle('is-active', el === btn);
                     });
-                    state[group.dataset.filter] = btn.dataset.value;
+                    state.stage = btn.dataset.stage;
+                    track('filter_change', null, 'stage=' + state.stage);
                     renderList();
                 });
 
                 async function loadPlays() {
-                    const response = await fetch('/api/plays', {
+                    const url = '/api/plays' + (startParam ? '?start_param=' + encodeURIComponent(startParam) : '');
+                    const response = await fetch(url, {
                         headers: { 'X-Telegram-Init-Data': initData },
                     });
                     if (!response.ok) throw new Error('HTTP ' + response.status);
 
                     plays = await response.json();
-                    renderCurrent(plays.find((play) => play.isCurrent));
+
+                    renderMonths();
                     renderList();
+
+                    if (requestedId !== null && plays.some((play) => play.id === requestedId)) {
+                        track('deeplink_open', requestedId, 'start_param');
+                    }
                 }
 
                 try {
