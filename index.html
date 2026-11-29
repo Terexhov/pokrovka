@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#040101">
     <title>Афиша — Покровка .Театр</title>
-    <link rel="stylesheet" href="/static/afisha.css">
+    <link rel="stylesheet" href="/static/afisha.css?v=6">
 </head>
 <body class="afisha">
 
-    <div id="loader" class="loader">Загрузка…</div>
+    <div id="loader" class="loader" hidden>Загрузка…</div>
 
     <p id="error" class="error" hidden>Не удалось загрузить репертуар. Обновите страницу.</p>
 
-    <div id="app" class="app" hidden>
+    <div id="app" class="app">
         <div id="list-view">
             <header class="header">
                 <div class="topbar">
@@ -34,19 +34,17 @@
 
             <main class="page">
                 <div class="promo">
-                    <video class="promo__video" autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true" tabindex="-1">
-                        <source src="/static/video/anim-2.mp4" type="video/mp4">
+                    <video class="promo__video" autoplay loop muted playsinline webkit-playsinline preload="auto" poster="/static/img/hero-poster.jpg" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" aria-hidden="true" tabindex="-1">
+                        <source src="/static/video/anim-2.mp4?v=2" type="video/mp4">
                     </video>
                 </div>
 
                 <ul id="feed" class="feed"></ul>
                 <p id="empty" class="empty" hidden></p>
 
-                <footer class="footer">
+                <footer class="footer" id="footer" hidden>
                     <div class="footer__media">
-                        <video autoplay loop muted playsinline webkit-playsinline preload="auto" aria-hidden="true" tabindex="-1">
-                            <source src="/static/video/anim-1.mp4" type="video/mp4">
-                        </video>
+                        <video class="footer__video" autoplay loop muted playsinline webkit-playsinline preload="none" data-src="/static/video/anim-1.mp4?v=2" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" aria-hidden="true" tabindex="-1"></video>
                     </div>
                     <div class="footer__body">
                         <h2 class="footer__title">О театре</h2>
@@ -89,18 +87,21 @@
 
     <template id="card-tpl">
         <li class="feed__item">
-            <button type="button" class="play-card">
-                <img class="play-card__img" alt="">
-                <span class="play-card__shade" aria-hidden="true"></span>
-                <span class="play-card__body">
-                    <span class="play-card__heading">
-                        <span class="play-card__stage"></span>
-                        <span class="play-card__title"></span>
+            <article class="play-card">
+                <button type="button" class="play-card__open">
+                    <img class="play-card__img" alt="">
+                    <span class="play-card__shade" aria-hidden="true"></span>
+                    <span class="play-card__body">
+                        <span class="play-card__heading">
+                            <span class="play-card__stage"></span>
+                            <span class="play-card__title"></span>
+                        </span>
+                        <span class="play-card__meta"></span>
+                        <span class="play-card__date"></span>
                     </span>
-                    <span class="play-card__meta"></span>
-                    <span class="play-card__date"></span>
-                </span>
-            </button>
+                </button>
+                <button type="button" class="play-card__buy">купить билеты</button>
+            </article>
         </li>
     </template>
 
@@ -187,6 +188,154 @@
                 return { date: date, time: pad(value.getHours()) + ':' + pad(value.getMinutes()) };
             }
 
+            // Заголовок месяца доступен ещё до загрузки афиши.
+            (function () {
+                const month = document.getElementById('subtitle-month');
+                if (month) month.textContent = MONTHS_NOMINATIVE[new Date().getMonth()];
+            })();
+
+            // Видео работают как GIF: hero грузится и стартует вместе со страницей,
+            // ролик в футере подгружается лениво, когда пользователь докручивает до него.
+            // Если WebView блокирует автозапуск (iOS Low Power Mode / Telegram),
+            // вместо видео показываем анимированный WebP — он играет как гифка.
+            (function () {
+                if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+                const hero = document.querySelector('.promo__video');
+                const footer = document.querySelector('.footer__video');
+
+                const fallbacks = new Map();
+                if (hero) {
+                    fallbacks.set(hero, {
+                        container: hero.closest('.promo'),
+                        src: '/static/img/hero-anim.webp',
+                        className: 'promo__fallback',
+                    });
+                }
+                if (footer) {
+                    fallbacks.set(footer, {
+                        container: footer.closest('.footer__media'),
+                        src: '/static/img/footer-anim.webp',
+                        className: 'footer__fallback',
+                    });
+                }
+
+                const fallbackShown = function (video) {
+                    const conf = fallbacks.get(video);
+                    return Boolean(conf && conf.container.querySelector('.' + conf.className));
+                };
+
+                const showFallback = function (video) {
+                    const conf = fallbacks.get(video);
+                    if (!conf || fallbackShown(video)) return;
+                    try { video.pause(); } catch (e) {}
+                    video.style.display = 'none';
+                    conf.container.classList.add('is-fallback');
+                    const img = document.createElement('img');
+                    img.className = conf.className;
+                    img.src = conf.src;
+                    img.alt = '';
+                    img.setAttribute('aria-hidden', 'true');
+                    conf.container.appendChild(img);
+                };
+
+                const hasSource = function (video) {
+                    return Boolean(video && (video.getAttribute('src') || video.currentSrc));
+                };
+
+                const playVideo = function (video) {
+                    if (!video || fallbackShown(video)) return;
+                    try {
+                        video.muted = true;
+                        video.defaultMuted = true;
+                        video.playsInline = true;
+                        if (!video.paused) return;
+                        const attempt = video.play();
+                        if (attempt && attempt.then) {
+                            attempt.then(function () {
+                                setTimeout(function () {
+                                    if (video.paused && video.readyState >= 3) showFallback(video);
+                                }, 1500);
+                            }).catch(function () {
+                                showFallback(video);
+                            });
+                        }
+                    } catch (e) {
+                        showFallback(video);
+                    }
+                };
+
+                const playLoaded = function () {
+                    if (hasSource(hero)) playVideo(hero);
+                    if (hasSource(footer)) playVideo(footer);
+                };
+
+                const bind = function (video) {
+                    if (!video) return;
+                    ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'playing'].forEach(function (event) {
+                        video.addEventListener(event, function () {
+                            playVideo(video);
+                        });
+                    });
+                    video.addEventListener('ended', function () {
+                        video.currentTime = 0;
+                        playVideo(video);
+                    });
+                };
+
+                bind(hero);
+                if (hero) {
+                    hero.load();
+                    playVideo(hero);
+                }
+
+                // Футер: источник подставляем только при приближении к блоку.
+                let footerLoaded = false;
+                const loadFooter = function () {
+                    if (!footer || footerLoaded) return;
+                    footerLoaded = true;
+                    bind(footer);
+                    footer.src = footer.getAttribute('data-src');
+                    footer.load();
+                    playVideo(footer);
+                };
+
+                if (footer) {
+                    if ('IntersectionObserver' in window) {
+                        const observer = new IntersectionObserver(function (entries) {
+                            entries.forEach(function (entry) {
+                                if (entry.isIntersecting) {
+                                    loadFooter();
+                                    observer.disconnect();
+                                }
+                            });
+                        }, { rootMargin: '600px 0px' });
+                        observer.observe(footer);
+                    } else {
+                        loadFooter();
+                    }
+                }
+
+                // Повторные попытки для уже загруженных роликов (iOS/WebView).
+                let tries = 0;
+                const timer = setInterval(function () {
+                    playLoaded();
+                    tries += 1;
+                    if (tries > 20) clearInterval(timer);
+                }, 300);
+
+                // Первый жест не грузит футер раньше времени — только запускает загруженное.
+                ['touchstart', 'pointerdown', 'click'].forEach(function (event) {
+                    document.addEventListener(event, playLoaded, { once: true, passive: true });
+                });
+                document.addEventListener('keydown', playLoaded, { once: true });
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden) playLoaded();
+                });
+
+                window.__playVideos = playLoaded;
+            })();
+
             (async function () {
                 const tg = isTelegram ? await loadTelegramSdk() : null;
                 if (tg) {
@@ -222,28 +371,6 @@
                         keepalive: true,
                     }).catch(function () {});
                 }
-
-                // Видео на iOS/Android в WebView: muted+playsinline разрешают
-                // автозапуск, но браузер может держать видео за фолдом на паузе —
-                // запускаем его, как только оно появляется в зоне видимости.
-                const videos = Array.from(document.querySelectorAll('video'));
-                const playVideo = (video) => {
-                    const attempt = video.play();
-                    if (attempt && attempt.catch) attempt.catch(function () {});
-                };
-
-                videos.forEach(playVideo);
-                if ('IntersectionObserver' in window) {
-                    const observer = new IntersectionObserver(function (entries) {
-                        entries.forEach(function (entry) {
-                            if (entry.isIntersecting) playVideo(entry.target);
-                        });
-                    }, { rootMargin: '200px' });
-                    videos.forEach((video) => observer.observe(video));
-                }
-                document.addEventListener('visibilitychange', function () {
-                    if (!document.hidden) videos.forEach(playVideo);
-                });
 
                 // Метрики: один раз при загрузке, fire-and-forget.
                 fetch('/api/metrics/visit', {
@@ -326,7 +453,9 @@
 
                 function createCard(play, index) {
                     const fragment = $('#card-tpl').content.cloneNode(true);
-                    const button = $('.play-card', fragment);
+                    const card = $('.play-card', fragment);
+                    const openButton = $('.play-card__open', fragment);
+                    const buyButton = $('.play-card__buy', fragment);
 
                     setMedia(fragment, play);
 
@@ -338,10 +467,17 @@
                         'СПЕКТАКЛЬ' + (play.ageRating ? ' / ' + play.ageRating : '');
                     $('.play-card__date', fragment).textContent = splitDate(play.startsAt).date;
 
-                    button.dataset.playId = String(play.id);
-                    button.setAttribute('aria-label', 'Открыть спектакль: ' + play.title);
-                    button.addEventListener('click', function () {
+                    card.dataset.playId = String(play.id);
+
+                    openButton.setAttribute('aria-label', 'Открыть спектакль: ' + play.title);
+                    openButton.addEventListener('click', function () {
                         openDetail(play, index);
+                    });
+
+                    buyButton.setAttribute('aria-label', 'Купить билеты: ' + play.title);
+                    buyButton.addEventListener('click', function () {
+                        track('buy_click', play.id, 'card');
+                        openLink(tg, play.widgetUrl);
                     });
 
                     return fragment;
@@ -361,16 +497,13 @@
                         ? 'Спектаклей пока нет.'
                         : 'На этой сцене пока нет спектаклей.';
                     $('#empty').hidden = visible.length > 0;
+                    $('#footer').hidden = false;
 
-                    // Спектакль из startapp подсвечиваем и показываем на экране.
+                    // Спектакль из startapp — первым в ленте и с акцентной рамкой.
+                    // Страницу не прокручиваем: при открытии сначала виден hero-экран.
                     if (requestedId !== null) {
                         const card = $('#feed [data-play-id="' + requestedId + '"]');
-                        if (card) {
-                            card.classList.add('is-deeplink');
-                            requestAnimationFrame(function () {
-                                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            });
-                        }
+                        if (card) card.classList.add('is-deeplink');
                     }
                 }
 
@@ -437,10 +570,14 @@
 
                 $('#detail-back').addEventListener('click', closeDetail);
 
-                buyButton.addEventListener('click', function () {
+                function buyTicket(meta) {
                     if (!activePlay) return;
-                    track('buy_click', activePlay.id, 'detail');
+                    track('buy_click', activePlay.id, meta);
                     openLink(tg, activePlay.widgetUrl);
+                }
+
+                buyButton.addEventListener('click', function () {
+                    buyTicket('detail');
                 });
 
                 if (tg?.BackButton) tg.BackButton.onClick(closeDetail);
@@ -481,6 +618,7 @@
                 try {
                     await loadPlays();
                     $('#app').hidden = false;
+                    if (window.__playVideos) window.__playVideos();
                 } catch (error) {
                     console.error(error);
                     $('#error').hidden = false;

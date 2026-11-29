@@ -211,6 +211,23 @@ img {
   height: 100%;
   object-fit: cover;
   pointer-events: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* Подмена видео анимированным WebP, если автозапуск запрещён (iOS Low Power Mode). */
+.promo.is-fallback {
+  background: #040101 url('/static/img/hero-poster.jpg') center / cover no-repeat;
+}
+
+.promo__fallback,
+.footer__fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
 }
 
 /* Лента плакатов */
@@ -234,16 +251,49 @@ img {
   display: block;
   width: 100%;
   max-width: 348px;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+}
+
+.play-card__open {
+  position: relative;
+  display: block;
+  width: 100%;
   aspect-ratio: 348 / 444;
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 0;
-  background: var(--surface);
-  color: var(--text);
+  background: transparent;
+  color: inherit;
   font: inherit;
   text-align: center;
   cursor: pointer;
+}
+
+.play-card__buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 54px;
+  margin-top: 7px;
+  padding: 0 12px;
+  border: 4px solid #a7152b;
+  border-radius: 0;
+  background: #222222;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+  text-transform: lowercase;
+  cursor: pointer;
+}
+
+.play-card__buy:active {
+  background: #2a2a2a;
 }
 
 .play-card__img {
@@ -326,13 +376,14 @@ img {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.play-card:active .play-card__img {
+.play-card__open:active .play-card__img {
   opacity: 0.88;
 }
 
-.play-card:focus-visible {
+.play-card__open:focus-visible,
+.play-card__buy:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .empty {
@@ -367,6 +418,9 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .footer__body {
@@ -548,7 +602,7 @@ img {
   padding: 0 8px;
   border: 4px solid #a7152b;
   border-radius: 0;
-  background: var(--surface);
+  background: #222222;
   color: var(--text);
   font-size: 16px;
   line-height: 1;
